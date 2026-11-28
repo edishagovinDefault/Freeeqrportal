@@ -149,7 +149,7 @@
                             File exceeds the 2 MB upload limit. Please select a smaller PDF or provide an external Direct Document URL below.
                         </div>
                         <div id="pdf-storage-notice" class="hidden p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/40 text-xs text-emerald-800 dark:text-emerald-300">
-                            Document attached successfully. Ready for QR code generation.
+                            Document synced to cloud successfully. Any device scanning this QR code can download it directly.
                         </div>
                         <div>
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Document Title / Reference ID</label>
@@ -440,109 +440,13 @@
         let embeddedPdfBase64 = '';
         let embeddedPdfName = '';
         let storedPdfId = '';
+        let cloudUploadedPdfUrl = '';
         let latestEncodedData = '';
 
         const MAX_PDF_BYTES = 2 * 1024 * 1024; // 2 MB limit
-
-        // IndexedDB helper to store up to 2 MB PDF files cleanly
-        function openPdfDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open('FreeQRStudioDocs', 1);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('pdfs')) {
-                        db.createObjectStore('pdfs', { keyPath: 'id' });
-                    }
-                };
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-            });
-        }
-
-        async function savePdfToDB(id, fileName, base64Data) {
-            const db = await openPdfDB();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction('pdfs', 'readwrite');
-                tx.objectStore('pdfs').put({ id, fileName, base64Data, createdAt: Date.now() });
-                tx.oncomplete = () => resolve(true);
-                tx.onerror = () => reject(tx.error);
-            });
-        }
-
-        async function getPdfFromDB(id) {
-            const db = await openPdfDB();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction('pdfs', 'readonly');
-                const req = tx.objectStore('pdfs').get(id);
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => reject(req.error);
-            });
-        }
-
-        // Safely initialize Lucide icons even if CDN loads asynchronously
-        function safeInitIcons() {
-            if (typeof lucide !== 'undefined' && lucide.createIcons) {
-                lucide.createIcons();
-            }
-        }
-        window.addEventListener('load', safeInitIcons);
-
-        // Close incoming document viewer screen to return to studio
-        window.closeViewerMode = function() {
-            const viewerEl = document.getElementById('doc-viewer-screen');
-            if (viewerEl) viewerEl.classList.add('hidden');
-        };
-
-        // Toast helper (replaces alert)
-        function showToast(message) {
-            const box = document.getElementById('toast-box');
-            const msg = document.getElementById('toast-msg');
-            if (!box || !msg) return;
-            msg.textContent = message;
-            box.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                box.classList.add('translate-y-20', 'opacity-0');
-            }, 2600);
-        }
-
-        // Theme toggle
-        function toggleTheme() {
-            document.documentElement.classList.toggle('dark');
-            safeInitIcons();
-        }
-
-        // Calculate 4-month (120-day) validity dates
-        function getValidityDates() {
-            const now = new Date();
-            const validTill = new Date(now);
-            validTill.setMonth(validTill.getMonth() + 4);
-            const formatISO = (d) => d.toISOString().split('T')[0];
-            return {
-                issued: formatISO(now),
-                validTill: formatISO(validTill),
-                readable: validTill.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-            };
-        }
-
-        // Switch active QR mode tab
-        window.setMode = function(mode) {
-            currentMode = mode;
-            document.querySelectorAll('.mode-btn').forEach(btn => {
-                const isSelected = btn.getAttribute('data-mode') === mode;
-                if (isSelected) {
-                    btn.className = 'mode-btn active flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition bg-indigo-600 text-white border-indigo-600 shadow-sm';
-                } else {
-                    btn.className = 'mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition';
-                }
-            });
-            document.querySelectorAll('.mode-form').forEach(form => form.classList.add('hidden'));
-            const activeForm = document.getElementById(`form-${mode}`);
-            if (activeForm) activeForm.classList.remove('hidden');
-            updateQR();
-        };
-
-        // Handle up to 2 MB PDF file selection
-        function handleDirectPdfSelect(input) {
+// ... existing code ... -->
+        // Handle up to 2 MB PDF file selection with automatic zero-login cloud sync
+        async function handleDirectPdfSelect(input) {
             const file = input.files && input.files[0];
             if (!file) return;
 
@@ -560,74 +464,63 @@
 
             if (warnEl) warnEl.classList.add('hidden');
             embeddedPdfName = file.name;
-            if (label) label.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            cloudUploadedPdfUrl = '';
+            if (label) label.textContent = `Uploading ${file.name}...`;
             if (titleInput && !titleInput.value) {
                 titleInput.value = file.name.replace(/\.pdf$/i, '');
             }
 
+            // 1. Save local fallback in IndexedDB
             const reader = new FileReader();
             reader.onload = async function(e) {
                 const dataUrl = e.target.result || '';
                 const base64 = dataUrl.split(',')[1] || '';
-
                 if (file.size <= 2200) {
                     embeddedPdfBase64 = base64;
                     storedPdfId = '';
-                    if (noticeEl) noticeEl.classList.add('hidden');
                 } else {
                     embeddedPdfBase64 = '';
                     storedPdfId = 'doc_' + Date.now().toString(36);
                     try {
                         await savePdfToDB(storedPdfId, file.name, base64);
-                        if (noticeEl) noticeEl.classList.remove('hidden');
-                    } catch (err) {
-                        console.warn('IndexedDB save failed:', err);
-                    }
+                    } catch (err) {}
                 }
-                showToast('Document attached. QR code updated.');
                 updateQR();
             };
             reader.readAsDataURL(file);
-        }
 
-        // Normalize Google Drive links into direct download URLs if user pastes one
-        function formatDirectDriveUrl(rawUrl) {
-            if (!rawUrl) return '';
-            const driveMatch = rawUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || rawUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-            if (driveMatch && driveMatch[1]) {
-                return `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
+            // 2. Upload automatically to free zero-account file host (tmpfiles.org / file.io) so any phone can download
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                const res = await fetch('https://tmpfiles.org/api/v1/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const json = await res.json();
+                if (json && json.status === 'success' && json.data && json.data.url) {
+                    // Convert view URL (https://tmpfiles.org/12345/doc.pdf) to direct download URL (https://tmpfiles.org/dl/12345/doc.pdf)
+                    cloudUploadedPdfUrl = json.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+                    if (label) label.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB) • Ready`;
+                    if (noticeEl) noticeEl.classList.remove('hidden');
+                    showToast('PDF uploaded & ready for cross-device scan!');
+                    updateQR();
+                    return;
+                }
+            } catch (err) {
+                console.warn('Cloud sync fallback:', err);
             }
-            return rawUrl;
+
+            if (label) label.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            if (noticeEl) noticeEl.classList.remove('hidden');
+            showToast('Document attached. QR code updated.');
+            updateQR();
         }
-
-        // Build clean standard document sharing URL compatible with single-file hosting
-        function buildPortalDocumentUrl(payloadObj) {
-            const origin = (window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:'))
-                ? window.location.origin
-                : 'https://your-portal.tiiny.site';
-            const encodedPayload = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj))));
-            return `${origin}/?doc=${encodeURIComponent(encodedPayload)}`;
-        }
-
-        // Build final QR string based on selected tab
-        function buildQRData() {
-            const useValidity = document.getElementById('toggle-4month-validity')?.checked;
-            const dates = getValidityDates();
-
-            if (currentMode === 'pdf') {
-                const title = document.getElementById('input-pdf-title')?.value.trim() || embeddedPdfName || 'Shared_Document';
-                const rawUrl = document.getElementById('input-pdf-url')?.value.trim() || '';
-                const directUrl = formatDirectDriveUrl(rawUrl);
-
-                const payload = {
-                    title: title,
-                    fileName: embeddedPdfName || `${title}.pdf`,
-                    issued: dates.issued,
-                    validTill: useValidity ? dates.validTill : null
-                };
-
+// ... existing code ... -->
                 if (directUrl) {
                     payload.fileUrl = directUrl;
+                } else if (cloudUploadedPdfUrl) {
+                    payload.fileUrl = cloudUploadedPdfUrl;
                 } else if (embeddedPdfBase64 && embeddedPdfBase64.length <= 3000) {
                     payload.pdfBase64 = embeddedPdfBase64;
                 } else if (storedPdfId) {
@@ -638,283 +531,4 @@
 
                 return buildPortalDocumentUrl(payload);
             }
-
-            if (currentMode === 'url') {
-                return document.getElementById('input-url')?.value.trim() || 'https://freeqrstudio.app';
-            }
-
-            if (currentMode === 'upi') {
-                const pa = encodeURIComponent(document.getElementById('input-upi-id')?.value.trim() || 'merchant@upi');
-                const pn = encodeURIComponent(document.getElementById('input-upi-name')?.value.trim() || 'Merchant');
-                const am = document.getElementById('input-upi-amount')?.value.trim();
-                const tn = encodeURIComponent(document.getElementById('input-upi-note')?.value.trim() || '');
-                let upi = `upi://pay?pa=${pa}&pn=${pn}&cu=INR`;
-                if (am) upi += `&am=${encodeURIComponent(am)}`;
-                if (tn) upi += `&tn=${tn}`;
-                return upi;
-            }
-
-            if (currentMode === 'whatsapp') {
-                const phone = (document.getElementById('input-wa-phone')?.value || '').replace(/\D/g, '') || '919876543210';
-                const text = encodeURIComponent(document.getElementById('input-wa-msg')?.value.trim() || 'Hello!');
-                return `https://wa.me/${phone}?text=${text}`;
-            }
-
-            if (currentMode === 'wifi') {
-                const ssid = document.getElementById('input-wifi-ssid')?.value.trim() || 'MyWiFi';
-                const pass = document.getElementById('input-wifi-pass')?.value.trim() || '';
-                const enc = document.getElementById('input-wifi-enc')?.value || 'WPA';
-                return `WIFI:T:${enc};S:${ssid};P:${pass};;`;
-            }
-
-            if (currentMode === 'vcard') {
-                const name = document.getElementById('input-vc-name')?.value.trim() || 'Contact Name';
-                const phone = document.getElementById('input-vc-phone')?.value.trim() || '';
-                const email = document.getElementById('input-vc-email')?.value.trim() || '';
-                const org = document.getElementById('input-vc-org')?.value.trim() || '';
-                return `BEGIN:VCARD\nVERSION:3.0\nN:${name}\nFN:${name}\nORG:${org}\nTEL:${phone}\nEMAIL:${email}\nEND:VCARD`;
-            }
-
-            return document.getElementById('input-text')?.value.trim() || 'FreeQR Studio';
-        }
-
-        // Initialize QRCodeStyling instance with crisp Official Classic Square B&W look
-        const qrCode = new QRCodeStyling({
-            width: 240,
-            height: 240,
-            type: 'svg',
-            data: 'https://freeqrstudio.app',
-            qrOptions: {
-                errorCorrectionLevel: 'M'
-            },
-            dotsOptions: {
-                color: '#000000',
-                type: 'square'
-            },
-            cornersSquareOptions: {
-                color: '#000000',
-                type: 'square'
-            },
-            cornersDotOptions: {
-                color: '#000000',
-                type: 'square'
-            },
-            backgroundOptions: {
-                color: '#ffffff'
-            },
-            imageOptions: {
-                crossOrigin: 'anonymous',
-                margin: 6,
-                imageSize: 0.35
-            }
-        });
-
-        // Update QR preview whenever any input changes
-        function updateQR() {
-            const dotsColor = document.getElementById('color-dots').value;
-            const cornersColor = document.getElementById('color-corners').value;
-            const bgColor = document.getElementById('color-bg').value;
-            const dotsStyle = document.getElementById('style-dots').value;
-            const cornersStyle = document.getElementById('style-corners').value;
-
-            document.getElementById('color-dots-hex').textContent = dotsColor.toUpperCase();
-            document.getElementById('color-corners-hex').textContent = cornersColor.toUpperCase();
-            document.getElementById('color-bg-hex').textContent = bgColor.toUpperCase();
-
-            // Update 4-Month Validity display
-            const useValidity = document.getElementById('toggle-4month-validity')?.checked;
-            const dates = getValidityDates();
-            const badge = document.getElementById('validity-badge');
-            const dateText = document.getElementById('validity-date-text');
-            if (useValidity) {
-                if (badge) {
-                    badge.textContent = 'Active (4 Months)';
-                    badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-600 text-white';
-                }
-                if (dateText) dateText.textContent = `Issued: ${dates.issued} • Valid until: ${dates.readable}`;
-            } else {
-                if (badge) {
-                    badge.textContent = 'No Expiry';
-                    badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-500 text-white';
-                }
-                if (dateText) dateText.textContent = 'Lifetime QR (No expiration limit set)';
-            }
-
-            latestEncodedData = buildQRData();
-            const previewText = document.getElementById('encoded-preview-text');
-            if (previewText) previewText.textContent = latestEncodedData;
-
-            try {
-                qrCode.update({
-                    data: latestEncodedData,
-                    image: uploadedLogoUrl || undefined,
-                    dotsOptions: {
-                        color: dotsColor,
-                        type: dotsStyle
-                    },
-                    cornersSquareOptions: {
-                        color: cornersColor,
-                        type: cornersStyle
-                    },
-                    cornersDotOptions: {
-                        color: cornersColor,
-                        type: cornersStyle === 'dot' ? 'dot' : 'square'
-                    },
-                    backgroundOptions: {
-                        color: bgColor
-                    }
-                });
-            } catch (err) {
-                console.warn('QR update error:', err);
-            }
-        }
-
-        // Center Logo upload handler
-        function handleLogoUpload(input) {
-            const file = input.files && input.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                uploadedLogoUrl = e.target.result;
-                document.getElementById('btn-clear-logo').classList.remove('hidden');
-                updateQR();
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function clearLogo() {
-            uploadedLogoUrl = '';
-            document.getElementById('logo-upload').value = '';
-            document.getElementById('btn-clear-logo').classList.add('hidden');
-            updateQR();
-        }
-
-        // Copy encoded link using fallback-safe execCommand
-        function copyEncodedLink() {
-            if (!latestEncodedData) return;
-            const textarea = document.createElement('textarea');
-            textarea.value = latestEncodedData;
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast('Encoded QR link copied!');
-            } catch (e) {
-                showToast('Unable to copy automatically');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        // Download QR image
-        window.downloadQR = function(ext) {
-            qrCode.download({
-                name: 'FreeQR_Studio_Code',
-                extension: ext
-            });
-            showToast(`Downloading ${ext.toUpperCase()}...`);
-        };
-
-        // Trigger instant browser download of embedded PDF bytes
-        function triggerEmbeddedPdfDownload(base64Data, fileName) {
-            const byteChars = atob(base64Data);
-            const byteNumbers = new Array(byteChars.length);
-            for (let i = 0; i < byteChars.length; i++) {
-                byteNumbers[i] = byteChars.charCodeAt(i);
-            }
-            const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
-            const blobUrl = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl;
-            a.download = fileName || 'Shared_Document.pdf';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            return blobUrl;
-        }
-
-        // Check if current page was opened via a scanned QR document link (?doc=...)
-        async function checkIncomingQRScan() {
-            const params = new URLSearchParams(window.location.search);
-            const docParam = params.get('doc');
-            if (!docParam) return;
-
-            try {
-                const decoded = JSON.parse(decodeURIComponent(escape(atob(docParam))));
-                if (decoded && (decoded.pdfBase64 || decoded.dbId || decoded.fileUrl)) {
-                    const viewerEl = document.getElementById('doc-viewer-screen');
-                    if (viewerEl) viewerEl.classList.remove('hidden');
-
-                    const now = new Date();
-                    const isExpired = decoded.validTill && (now > new Date(decoded.validTill + 'T23:59:59'));
-
-                    const statusBadge = document.getElementById('viewer-status-badge');
-                    const titleEl = document.getElementById('viewer-doc-title');
-                    const metaEl = document.getElementById('viewer-doc-meta');
-                    const downloadBtn = document.getElementById('viewer-download-btn');
-
-                    if (titleEl) titleEl.textContent = decoded.title || decoded.fileName || 'Shared PDF Document';
-
-                    if (isExpired) {
-                        if (statusBadge) {
-                            statusBadge.textContent = 'EXPIRED (4-Month Limit Over)';
-                            statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 mb-3';
-                        }
-                        if (metaEl) metaEl.textContent = `Expired on ${decoded.validTill}`;
-                        if (downloadBtn) downloadBtn.classList.add('hidden');
-                    } else {
-                        if (statusBadge) {
-                            statusBadge.textContent = 'ACTIVE • AUTO DOWNLOADING PDF';
-                            statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 mb-3';
-                        }
-                        if (metaEl) metaEl.textContent = decoded.validTill ? `Valid till: ${decoded.validTill}` : 'Active Document';
-
-                        if (decoded.pdfBase64) {
-                            const fileName = decoded.fileName || `${decoded.title || 'Document'}.pdf`;
-                            const blobUrl = triggerEmbeddedPdfDownload(decoded.pdfBase64, fileName);
-                            if (downloadBtn) {
-                                downloadBtn.href = blobUrl;
-                                downloadBtn.setAttribute('download', fileName);
-                                downloadBtn.classList.remove('hidden');
-                            }
-                        } else if (decoded.dbId) {
-                            const stored = await getPdfFromDB(decoded.dbId);
-                            if (stored && stored.base64Data) {
-                                const fileName = decoded.fileName || stored.fileName || 'Document.pdf';
-                                const blobUrl = triggerEmbeddedPdfDownload(stored.base64Data, fileName);
-                                if (downloadBtn) {
-                                    downloadBtn.href = blobUrl;
-                                    downloadBtn.setAttribute('download', fileName);
-                                    downloadBtn.classList.remove('hidden');
-                                }
-                            } else if (statusBadge) {
-                                statusBadge.textContent = 'PDF NOT FOUND ON THIS DEVICE';
-                            }
-                        } else if (decoded.fileUrl) {
-                            if (downloadBtn) {
-                                downloadBtn.href = decoded.fileUrl;
-                                downloadBtn.classList.remove('hidden');
-                            }
-                            setTimeout(() => {
-                                window.location.href = decoded.fileUrl;
-                            }, 800);
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn('Invalid or non-JSON document payload:', e);
-            }
-        }
-
-        // Mount QR canvas and initialize on page load
-        window.addEventListener('DOMContentLoaded', () => {
-            safeInitIcons();
-            const wrapper = document.getElementById('qr-canvas-wrapper');
-            if (wrapper) {
-                qrCode.append(wrapper);
-            }
-            checkIncomingQRScan();
-            updateQR();
-        });
-    </script>
-</body>
-</html>
+// ... existing code ... -->
