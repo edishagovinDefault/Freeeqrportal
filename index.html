@@ -444,7 +444,96 @@
         let latestEncodedData = '';
 
         const MAX_PDF_BYTES = 2 * 1024 * 1024; // 2 MB limit
-// ... existing code ... -->
+        const DB_NAME = 'FreeQR_DocStore';
+        const STORE_NAME = 'pdfs';
+
+        // IndexedDB Helper for local fallback storage
+        function openPdfDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function savePdfToDB(id, name, base64Data) {
+            const db = await openPdfDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put({ id, name, base64Data, savedAt: Date.now() });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function getPdfFromDB(id) {
+            const db = await openPdfDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).get(id);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        // Initialize QRCodeStyling instance
+        const qrCode = new QRCodeStyling({
+            width: 240,
+            height: 240,
+            type: 'svg',
+            data: 'https://edishagovindefault.github.io/Freeeqrportal/',
+            image: '',
+            dotsOptions: { color: '#000000', type: 'square' },
+            cornersSquareOptions: { color: '#000000', type: 'square' },
+            cornersDotOptions: { color: '#000000', type: 'square' },
+            backgroundOptions: { color: '#ffffff' },
+            imageOptions: { crossOrigin: 'anonymous', margin: 6, imageSize: 0.35 },
+            qrOptions: { errorCorrectionLevel: 'M' }
+        });
+
+        // Theme Toggle
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        // Toast Helper
+        function showToast(msg) {
+            const toast = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-msg');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Switch QR Content Mode
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                if (btn.dataset.mode === mode) {
+                    btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-sm');
+                    btn.classList.remove('border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-300');
+                } else {
+                    btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-sm');
+                    btn.classList.add('border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-300');
+                }
+            });
+
+            document.querySelectorAll('.mode-form').forEach(form => form.classList.add('hidden'));
+            const activeForm = document.getElementById('form-' + mode);
+            if (activeForm) activeForm.classList.remove('hidden');
+
+            updateQR();
+        }
+
         // Handle up to 2 MB PDF file selection with automatic zero-login cloud sync
         async function handleDirectPdfSelect(input) {
             const file = input.files && input.files[0];
@@ -489,7 +578,7 @@
             };
             reader.readAsDataURL(file);
 
-            // 2. Upload automatically to free zero-account file host (tmpfiles.org / file.io) so any phone can download
+            // 2. Upload automatically to free zero-account file host so any phone can download
             try {
                 const formData = new FormData();
                 formData.append('file', file);
@@ -499,7 +588,6 @@
                 });
                 const json = await res.json();
                 if (json && json.status === 'success' && json.data && json.data.url) {
-                    // Convert view URL (https://tmpfiles.org/12345/doc.pdf) to direct download URL (https://tmpfiles.org/dl/12345/doc.pdf)
                     cloudUploadedPdfUrl = json.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
                     if (label) label.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB) • Ready`;
                     if (noticeEl) noticeEl.classList.remove('hidden');
@@ -516,7 +604,73 @@
             showToast('Document attached. QR code updated.');
             updateQR();
         }
-// ... existing code ... -->
+
+        // Convert Google Drive share links into direct download links automatically
+        function formatDirectDriveUrl(rawUrl) {
+            if (!rawUrl) return '';
+            const driveFileMatch = rawUrl.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (driveFileMatch && driveFileMatch[1]) {
+                return `https://drive.google.com/uc?export=download&id=${driveFileMatch[1]}`;
+            }
+            const driveOpenMatch = rawUrl.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+            if (driveOpenMatch && driveOpenMatch[1]) {
+                return `https://drive.google.com/uc?export=download&id=${driveOpenMatch[1]}`;
+            }
+            return rawUrl;
+        }
+
+        // Build exact portal URL preserving GitHub Pages subfolder (/Freeeqrportal/)
+        function buildPortalDocumentUrl(payload) {
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            let baseUrl = window.location.origin + window.location.pathname;
+            if (!baseUrl.startsWith('http')) {
+                baseUrl = 'https://edishagovindefault.github.io/Freeeqrportal/';
+            }
+            return `${baseUrl}?doc=${encodeURIComponent(encoded)}`;
+        }
+
+        // Calculate 4-Month Expiry Timestamp
+        function getValidityInfo() {
+            const is4Month = document.getElementById('toggle-4month-validity')?.checked ?? true;
+            const badge = document.getElementById('validity-badge');
+            const dateText = document.getElementById('validity-date-text');
+
+            if (!is4Month) {
+                if (badge) {
+                    badge.textContent = 'Lifetime';
+                    badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-600 text-white';
+                }
+                if (dateText) dateText.textContent = 'No expiry limit set.';
+                return null;
+            }
+
+            const expiryDate = new Date();
+            expiryDate.setMonth(expiryDate.getMonth() + 4);
+            const formatted = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            if (badge) {
+                badge.textContent = '4 Months';
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-600 text-white';
+            }
+            if (dateText) dateText.textContent = `Valid until: ${formatted} (120 Days)`;
+            return expiryDate.getTime();
+        }
+
+        // Build QR Payload based on selected mode
+        function buildQRData() {
+            const expTimestamp = getValidityInfo();
+
+            if (currentMode === 'pdf') {
+                const title = (document.getElementById('input-pdf-title')?.value || embeddedPdfName || 'Shared_Document').trim();
+                const rawUrl = (document.getElementById('input-pdf-url')?.value || '').trim();
+                const directUrl = formatDirectDriveUrl(rawUrl);
+
+                const payload = {
+                    t: title,
+                    fn: embeddedPdfName || (title.endsWith('.pdf') ? title : `${title}.pdf`),
+                    exp: expTimestamp
+                };
+
                 if (directUrl) {
                     payload.fileUrl = directUrl;
                 } else if (cloudUploadedPdfUrl) {
@@ -531,4 +685,212 @@
 
                 return buildPortalDocumentUrl(payload);
             }
-// ... existing code ... -->
+
+            if (currentMode === 'url') {
+                return (document.getElementById('input-url')?.value || 'https://edishagovindefault.github.io/Freeeqrportal/').trim();
+            }
+
+            if (currentMode === 'upi') {
+                const pa = encodeURIComponent((document.getElementById('input-upi-id')?.value || 'merchant@upi').trim());
+                const pn = encodeURIComponent((document.getElementById('input-upi-name')?.value || 'Merchant').trim());
+                const am = (document.getElementById('input-upi-amount')?.value || '').trim();
+                const tn = encodeURIComponent((document.getElementById('input-upi-note')?.value || '').trim());
+                let upi = `upi://pay?pa=${pa}&pn=${pn}&cu=INR`;
+                if (am) upi += `&am=${encodeURIComponent(am)}`;
+                if (tn) upi += `&tn=${tn}`;
+                return upi;
+            }
+
+            if (currentMode === 'whatsapp') {
+                const phone = (document.getElementById('input-wa-phone')?.value || '919876543210').replace(/\D/g, '');
+                const msg = encodeURIComponent((document.getElementById('input-wa-msg')?.value || '').trim());
+                return `https://wa.me/${phone}${msg ? '?text=' + msg : ''}`;
+            }
+
+            if (currentMode === 'wifi') {
+                const ssid = (document.getElementById('input-wifi-ssid')?.value || 'MyWiFi').trim();
+                const pass = (document.getElementById('input-wifi-pass')?.value || '').trim();
+                const enc = document.getElementById('input-wifi-enc')?.value || 'WPA';
+                return `WIFI:T:${enc};S:${ssid};P:${pass};;`;
+            }
+
+            if (currentMode === 'vcard') {
+                const name = (document.getElementById('input-vc-name')?.value || 'User').trim();
+                const phone = (document.getElementById('input-vc-phone')?.value || '').trim();
+                const email = (document.getElementById('input-vc-email')?.value || '').trim();
+                const org = (document.getElementById('input-vc-org')?.value || '').trim();
+                return `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nORG:${org}\nTEL:${phone}\nEMAIL:${email}\nEND:VCARD`;
+            }
+
+            if (currentMode === 'text') {
+                return (document.getElementById('input-text')?.value || 'Hello from FreeQR Studio!').trim();
+            }
+
+            return 'https://edishagovindefault.github.io/Freeeqrportal/';
+        }
+
+        // Update Live QR Code
+        function updateQR() {
+            const dotsColor = document.getElementById('color-dots')?.value || '#000000';
+            const cornersColor = document.getElementById('color-corners')?.value || '#000000';
+            const bgColor = document.getElementById('color-bg')?.value || '#ffffff';
+            const dotsType = document.getElementById('style-dots')?.value || 'square';
+            const cornersType = document.getElementById('style-corners')?.value || 'square';
+
+            const dotsHex = document.getElementById('color-dots-hex');
+            const cornersHex = document.getElementById('color-corners-hex');
+            const bgHex = document.getElementById('color-bg-hex');
+            if (dotsHex) dotsHex.textContent = dotsColor.toUpperCase();
+            if (cornersHex) cornersHex.textContent = cornersColor.toUpperCase();
+            if (bgHex) bgHex.textContent = bgColor.toUpperCase();
+
+            latestEncodedData = buildQRData();
+            const previewText = document.getElementById('encoded-preview-text');
+            if (previewText) previewText.textContent = latestEncodedData;
+
+            qrCode.update({
+                data: latestEncodedData,
+                image: uploadedLogoUrl || '',
+                dotsOptions: { color: dotsColor, type: dotsType },
+                cornersSquareOptions: { color: cornersColor, type: cornersType },
+                cornersDotOptions: { color: cornersColor, type: cornersType === 'dot' ? 'dot' : 'square' },
+                backgroundOptions: { color: bgColor },
+                qrOptions: { errorCorrectionLevel: uploadedLogoUrl ? 'H' : 'M' }
+            });
+        }
+
+        // Handle Center Logo Upload
+        function handleLogoUpload(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedLogoUrl = e.target.result;
+                document.getElementById('btn-clear-logo')?.classList.remove('hidden');
+                updateQR();
+                showToast('Custom logo added to QR!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearLogo() {
+            uploadedLogoUrl = '';
+            const logoInput = document.getElementById('logo-upload');
+            if (logoInput) logoInput.value = '';
+            document.getElementById('btn-clear-logo')?.classList.add('hidden');
+            updateQR();
+        }
+
+        // Copy Encoded Link
+        function copyEncodedLink() {
+            if (!latestEncodedData) return;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = latestEncodedData;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Encoded link copied to clipboard!');
+        }
+
+        // Download QR Code (PNG / SVG)
+        function downloadQR(ext) {
+            qrCode.download({
+                name: `FreeQR_${currentMode}_${Date.now()}`,
+                extension: ext
+            });
+            showToast(`Downloading ${ext.toUpperCase()} file...`);
+        }
+
+        // Handle Incoming ?doc=... Scan
+        async function checkIncomingDocumentScan() {
+            const params = new URLSearchParams(window.location.search);
+            const docParam = params.get('doc');
+            if (!docParam) return;
+
+            try {
+                const decodedJson = decodeURIComponent(escape(atob(decodeURIComponent(docParam))));
+                const payload = JSON.parse(decodedJson);
+
+                const viewer = document.getElementById('doc-viewer-screen');
+                const titleEl = document.getElementById('viewer-doc-title');
+                const metaEl = document.getElementById('viewer-doc-meta');
+                const badgeEl = document.getElementById('viewer-status-badge');
+                const dlBtn = document.getElementById('viewer-download-btn');
+
+                if (viewer) viewer.classList.remove('hidden');
+                if (titleEl) titleEl.textContent = payload.t || 'Shared PDF Document';
+
+                // Check 4-Month Expiry
+                if (payload.exp && Date.now() > payload.exp) {
+                    if (badgeEl) {
+                        badgeEl.textContent = 'EXPIRED • 4-MONTH VALIDITY ENDED';
+                        badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 mb-3';
+                    }
+                    if (metaEl) metaEl.textContent = 'This QR code has expired after its 4-month validity period.';
+                    if (dlBtn) dlBtn.classList.add('hidden');
+                    return;
+                }
+
+                if (payload.exp && metaEl) {
+                    const expDate = new Date(payload.exp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                    metaEl.textContent = `Active • Valid until ${expDate}`;
+                }
+
+                let downloadHref = '';
+                const fileName = payload.fn || 'Shared_Document.pdf';
+
+                if (payload.pdfBase64) {
+                    downloadHref = `data:application/pdf;base64,${payload.pdfBase64}`;
+                } else if (payload.dbId) {
+                    const record = await getPdfFromDB(payload.dbId);
+                    if (record && record.base64Data) {
+                        downloadHref = `data:application/pdf;base64,${record.base64Data}`;
+                    }
+                } else if (payload.fileUrl) {
+                    downloadHref = payload.fileUrl;
+                }
+
+                if (downloadHref && dlBtn) {
+                    dlBtn.href = downloadHref;
+                    dlBtn.setAttribute('download', fileName);
+
+                    // Trigger automatic download
+                    setTimeout(() => {
+                        const autoLink = document.createElement('a');
+                        autoLink.href = downloadHref;
+                        autoLink.download = fileName;
+                        if (downloadHref.startsWith('http')) {
+                            autoLink.target = '_blank';
+                            autoLink.rel = 'noopener noreferrer';
+                        }
+                        document.body.appendChild(autoLink);
+                        autoLink.click();
+                        document.body.removeChild(autoLink);
+                    }, 500);
+                }
+            } catch (err) {
+                console.error('Invalid document QR payload:', err);
+            }
+        }
+
+        function closeViewerMode() {
+            document.getElementById('doc-viewer-screen')?.classList.add('hidden');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        // Initialize on Window Load
+        window.onload = function() {
+            const wrapper = document.getElementById('qr-canvas-wrapper');
+            if (wrapper) {
+                qrCode.append(wrapper);
+            }
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+            updateQR();
+            checkIncomingDocumentScan();
+        };
+    </script>
+</body>
+</html>
