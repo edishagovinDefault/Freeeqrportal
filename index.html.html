@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreeQR Studio — 100% Free QR Code & Document Share Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- QR Code Styling Library -->
+    <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+
+    <!-- Incoming QR Document Auto-Download Screen (Shown when someone scans ?doc=... link) -->
+    <div id="doc-viewer-screen" class="hidden fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-7 text-center shadow-2xl">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="file-down" class="w-8 h-8"></i>
+            </div>
+            <div id="viewer-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 mb-3">
+                ACTIVE • AUTO DOWNLOADING PDF
+            </div>
+            <h2 id="viewer-doc-title" class="text-xl font-bold text-slate-900 dark:text-white mb-1 break-words">Shared PDF Document</h2>
+            <p id="viewer-doc-meta" class="text-xs text-slate-500 dark:text-slate-400 mb-6">Valid for 4 Months</p>
+
+            <a id="viewer-download-btn" href="#" download="Document.pdf"
+               class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25 transition mb-3">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                Download PDF Again
+            </a>
+            <button type="button" onclick="closeViewerMode()"
+               class="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-xs transition">
+                Open QR Generator Studio
+            </button>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <i data-lucide="qr-code" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-indigo-400 dark:to-violet-400 bg-clip-text text-transparent">FreeQR Studio</span>
+                    <span class="ml-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">100% Free</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                    No Login • Direct PDF & QR Share
+                </span>
+                <button type="button" onclick="toggleTheme()" aria-label="Toggle dark mode"
+                    class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Studio Workspace -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- Left Column: QR Content & Customization (7 cols) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Step 1: Select QR Type -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+                            Choose QR Content Type
+                        </h2>
+                    </div>
+
+                    <!-- Mode Tabs -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6" id="mode-tabs">
+                        <button type="button" onclick="setMode('pdf')" data-mode="pdf"
+                            class="mode-btn active flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition bg-indigo-600 text-white border-indigo-600 shadow-sm">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> PDF Document
+                        </button>
+                        <button type="button" onclick="setMode('url')" data-mode="url"
+                            class="mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="link" class="w-4 h-4"></i> Website URL
+                        </button>
+                        <button type="button" onclick="setMode('upi')" data-mode="upi"
+                            class="mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="indian-rupee" class="w-4 h-4"></i> UPI Payment
+                        </button>
+                        <button type="button" onclick="setMode('whatsapp')" data-mode="whatsapp"
+                            class="mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+                        </button>
+                        <button type="button" onclick="setMode('wifi')" data-mode="wifi"
+                            class="mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="wifi" class="w-4 h-4"></i> Wi-Fi
+                        </button>
+                        <button type="button" onclick="setMode('vcard')" data-mode="vcard"
+                            class="mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="contact" class="w-4 h-4"></i> vCard
+                        </button>
+                        <button type="button" onclick="setMode('text')" data-mode="text"
+                            class="mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="align-left" class="w-4 h-4"></i> Plain Text
+                        </button>
+                    </div>
+
+                    <!-- Form: PDF Document (Default Active) -->
+                    <div id="form-pdf" class="mode-form space-y-4">
+                        <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
+                            <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></i>
+                            <div class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                                <span class="font-semibold text-slate-900 dark:text-white">Document QR Issuance:</span> Upload a PDF document (up to 2 MB) or specify a direct repository URL to generate a verifiable download QR code.
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Upload Document (PDF)</label>
+                            <label class="flex flex-col items-center justify-center w-full p-5 border-2 border-dashed border-indigo-300 dark:border-indigo-700 rounded-xl bg-indigo-50/50 dark:bg-indigo-900/10 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 cursor-pointer transition">
+                                <i data-lucide="upload-cloud" class="w-7 h-7 text-indigo-600 dark:text-indigo-400 mb-1.5"></i>
+                                <span id="pdf-upload-label" class="text-sm font-semibold text-slate-800 dark:text-slate-200">Select PDF File</span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Maximum allowed file size: 2 MB (2,048 KB)</span>
+                                <input type="file" id="input-pdf-file" accept="application/pdf" class="hidden" onchange="handleDirectPdfSelect(this)">
+                            </label>
+                        </div>
+                        <div id="pdf-size-warning" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 text-xs text-amber-800 dark:text-amber-300">
+                            File exceeds the 2 MB upload limit. Please select a smaller PDF or provide an external Direct Document URL below.
+                        </div>
+                        <div id="pdf-storage-notice" class="hidden p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/40 text-xs text-emerald-800 dark:text-emerald-300">
+                            Document synced to cloud successfully. Any device scanning this QR code can download it directly.
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Document Title / Reference ID</label>
+                            <input type="text" id="input-pdf-title" placeholder="e.g. DOC-2026-001"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                oninput="updateQR()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Direct Document URL (Optional — For Cloud Hosted Files)</label>
+                            <input type="url" id="input-pdf-url" placeholder="https://example.com/documents/file.pdf"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                oninput="updateQR()">
+                        </div>
+                    </div>
+
+                    <!-- Form: Website URL -->
+                    <div id="form-url" class="mode-form hidden space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Website URL</label>
+                            <input type="url" id="input-url" value="https://freeqrstudio.app" placeholder="https://yourwebsite.com"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                oninput="updateQR()">
+                        </div>
+                    </div>
+
+                    <!-- Form: UPI Payment -->
+                    <div id="form-upi" class="mode-form hidden space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">UPI ID (VPA)</label>
+                                <input type="text" id="input-upi-id" placeholder="merchant@upi"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Payee / Shop Name</label>
+                                <input type="text" id="input-upi-name" placeholder="Digital Service Center"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Amount (INR) — Optional</label>
+                                <input type="number" id="input-upi-amount" placeholder="100"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Payment Note</label>
+                                <input type="text" id="input-upi-note" placeholder="Service Fee"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form: WhatsApp -->
+                    <div id="form-whatsapp" class="mode-form hidden space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">WhatsApp Number (with Country Code)</label>
+                            <input type="tel" id="input-wa-phone" placeholder="919876543210"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                oninput="updateQR()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Pre-filled Message</label>
+                            <textarea id="input-wa-msg" rows="2" placeholder="Hello, I want to inquire about..."
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                oninput="updateQR()"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Form: Wi-Fi -->
+                    <div id="form-wifi" class="mode-form hidden space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Network Name (SSID)</label>
+                                <input type="text" id="input-wifi-ssid" placeholder="MyHomeWiFi"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Password</label>
+                                <input type="text" id="input-wifi-pass" placeholder="password123"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Encryption Type</label>
+                            <select id="input-wifi-enc" onchange="updateQR()"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm">
+                                <option value="WPA">WPA / WPA2</option>
+                                <option value="WEP">WEP</option>
+                                <option value="nopass">None (Open Network)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Form: vCard -->
+                    <div id="form-vcard" class="mode-form hidden space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Full Name</label>
+                                <input type="text" id="input-vc-name" placeholder="Rahul Sharma"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Phone Number</label>
+                                <input type="tel" id="input-vc-phone" placeholder="+91 9876543210"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Email</label>
+                                <input type="email" id="input-vc-email" placeholder="rahul@example.com"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Company / Shop</label>
+                                <input type="text" id="input-vc-org" placeholder="Sharma Digital Services"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                    oninput="updateQR()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form: Plain Text -->
+                    <div id="form-text" class="mode-form hidden space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Your Text / Note</label>
+                            <textarea id="input-text" rows="3" placeholder="Enter any text, coupon code, or message..."
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm"
+                                oninput="updateQR()"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Customize Design & Logo -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">2</span>
+                        Customize Colors, Style & Logo
+                    </h2>
+
+                    <!-- Colors -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">QR Dots Color</label>
+                            <div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+                                <input type="color" id="color-dots" value="#000000" onchange="updateQR()" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent">
+                                <span id="color-dots-hex" class="text-xs font-mono text-slate-600 dark:text-slate-300">#000000</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Corner Eye Color</label>
+                            <div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+                                <input type="color" id="color-corners" value="#000000" onchange="updateQR()" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent">
+                                <span id="color-corners-hex" class="text-xs font-mono text-slate-600 dark:text-slate-300">#000000</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Background Color</label>
+                            <div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+                                <input type="color" id="color-bg" value="#ffffff" onchange="updateQR()" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent">
+                                <span id="color-bg-hex" class="text-xs font-mono text-slate-600 dark:text-slate-300">#FFFFFF</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dot & Corner Shapes -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Dot Pattern Shape</label>
+                            <select id="style-dots" onchange="updateQR()"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-200">
+                                <option value="square" selected>Classic Square (Official Standard)</option>
+                                <option value="rounded">Rounded (Modern)</option>
+                                <option value="dots">Circular Dots</option>
+                                <option value="classy-rounded">Classy Rounded</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Corner Square Style</label>
+                            <select id="style-corners" onchange="updateQR()"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-200">
+                                <option value="square" selected>Sharp Square (Official Standard)</option>
+                                <option value="extra-rounded">Extra Rounded</option>
+                                <option value="dot">Circle</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Center Logo Upload -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Center Logo / Icon (Optional)</label>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition">
+                                <i data-lucide="image-plus" class="w-4 h-4 text-indigo-600"></i>
+                                Upload Custom Logo
+                                <input type="file" id="logo-upload" accept="image/*" class="hidden" onchange="handleLogoUpload(this)">
+                            </label>
+                            <button type="button" onclick="clearLogo()" id="btn-clear-logo" class="hidden px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-100 transition">
+                                Remove Logo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Sticky Live Preview & Export (5 cols) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Live QR Preview</span>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            High Scannability
+                        </span>
+                    </div>
+
+                    <!-- QR Canvas Container -->
+                    <div class="flex items-center justify-center p-6 rounded-2xl bg-slate-100/80 dark:bg-slate-950/70 border border-slate-200/60 dark:border-slate-800 mb-5">
+                        <div id="qr-canvas-wrapper" class="bg-white p-3 rounded-2xl shadow-sm overflow-hidden flex items-center justify-center"></div>
+                    </div>
+
+                    <!-- 4-Month Validity Status Box -->
+                    <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/50 mb-4">
+                        <div class="flex items-center justify-between">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="toggle-4month-validity" checked onchange="updateQR()"
+                                    class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-xs font-bold text-slate-800 dark:text-slate-200">4-Month Validity (120 Days)</span>
+                            </label>
+                            <span id="validity-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-600 text-white">Active</span>
+                        </div>
+                        <p id="validity-date-text" class="text-[11px] text-slate-600 dark:text-slate-400 mt-1.5 pl-6">
+                            Valid until: Calculating...
+                        </p>
+                    </div>
+
+                    <!-- Encoded Payload Preview -->
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 mb-5">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Encoded QR Link / Data</span>
+                            <button type="button" onclick="copyEncodedLink()" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                                <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                            </button>
+                        </div>
+                        <p id="encoded-preview-text" class="text-[11px] font-mono text-slate-700 dark:text-slate-300 break-all line-clamp-2">
+                            Ready to generate...
+                        </p>
+                    </div>
+
+                    <!-- Export Buttons -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" onclick="downloadQR('png')"
+                            class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-indigo-600/20 transition">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Download PNG
+                        </button>
+                        <button type="button" onclick="downloadQR('svg')"
+                            class="py-3 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="file-code" class="w-4 h-4"></i>
+                            Download SVG
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toast-msg">Copied to clipboard!</span>
+    </div>
+
+    <script>
+        let currentMode = 'pdf';
+        let uploadedLogoUrl = '';
+        let embeddedPdfBase64 = '';
+        let embeddedPdfName = '';
+        let storedPdfId = '';
+        let cloudUploadedPdfUrl = '';
+        let latestEncodedData = '';
+
+        const MAX_PDF_BYTES = 2 * 1024 * 1024; // 2 MB limit
+        const DB_NAME = 'FreeQR_DocStore';
+        const STORE_NAME = 'pdfs';
+
+        // IndexedDB Helper for local fallback storage
+        function openPdfDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function savePdfToDB(id, name, base64Data) {
+            const db = await openPdfDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put({ id, name, base64Data, savedAt: Date.now() });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function getPdfFromDB(id) {
+            const db = await openPdfDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).get(id);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        // Initialize QRCodeStyling instance
+        const qrCode = new QRCodeStyling({
+            width: 240,
+            height: 240,
+            type: 'svg',
+            data: 'https://edishagovindefault.github.io/Freeeqrportal/',
+            image: '',
+            dotsOptions: { color: '#000000', type: 'square' },
+            cornersSquareOptions: { color: '#000000', type: 'square' },
+            cornersDotOptions: { color: '#000000', type: 'square' },
+            backgroundOptions: { color: '#ffffff' },
+            imageOptions: { crossOrigin: 'anonymous', margin: 6, imageSize: 0.35 },
+            qrOptions: { errorCorrectionLevel: 'M' }
+        });
+
+        // Theme Toggle
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        // Toast Helper
+        function showToast(msg) {
+            const toast = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-msg');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Switch QR Content Mode
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                if (btn.dataset.mode === mode) {
+                    btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-sm');
+                    btn.classList.remove('border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-300');
+                } else {
+                    btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-sm');
+                    btn.classList.add('border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-300');
+                }
+            });
+
+            document.querySelectorAll('.mode-form').forEach(form => form.classList.add('hidden'));
+            const activeForm = document.getElementById('form-' + mode);
+            if (activeForm) activeForm.classList.remove('hidden');
+
+            updateQR();
+        }
+
+        // Handle up to 2 MB PDF file selection with automatic zero-login cloud sync
+        async function handleDirectPdfSelect(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            const label = document.getElementById('pdf-upload-label');
+            const titleInput = document.getElementById('input-pdf-title');
+            const warnEl = document.getElementById('pdf-size-warning');
+            const noticeEl = document.getElementById('pdf-storage-notice');
+
+            if (file.size > MAX_PDF_BYTES) {
+                if (warnEl) warnEl.classList.remove('hidden');
+                if (noticeEl) noticeEl.classList.add('hidden');
+                showToast('File size exceeds the 2 MB limit.');
+                return;
+            }
+
+            if (warnEl) warnEl.classList.add('hidden');
+            embeddedPdfName = file.name;
+            cloudUploadedPdfUrl = '';
+            if (label) label.textContent = `Uploading ${file.name}...`;
+            if (titleInput && !titleInput.value) {
+                titleInput.value = file.name.replace(/\.pdf$/i, '');
+            }
+
+            // 1. Save local fallback in IndexedDB
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const dataUrl = e.target.result || '';
+                const base64 = dataUrl.split(',')[1] || '';
+                if (file.size <= 2200) {
+                    embeddedPdfBase64 = base64;
+                    storedPdfId = '';
+                } else {
+                    embeddedPdfBase64 = '';
+                    storedPdfId = 'doc_' + Date.now().toString(36);
+                    try {
+                        await savePdfToDB(storedPdfId, file.name, base64);
+                    } catch (err) {}
+                }
+                updateQR();
+            };
+            reader.readAsDataURL(file);
+
+            // 2. Upload automatically to free zero-account file host so any phone can download
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                const res = await fetch('https://tmpfiles.org/api/v1/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const json = await res.json();
+                if (json && json.status === 'success' && json.data && json.data.url) {
+                    cloudUploadedPdfUrl = json.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+                    if (label) label.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB) • Ready`;
+                    if (noticeEl) noticeEl.classList.remove('hidden');
+                    showToast('PDF uploaded & ready for cross-device scan!');
+                    updateQR();
+                    return;
+                }
+            } catch (err) {
+                console.warn('Cloud sync fallback:', err);
+            }
+
+            if (label) label.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            if (noticeEl) noticeEl.classList.remove('hidden');
+            showToast('Document attached. QR code updated.');
+            updateQR();
+        }
+
+        // Convert Google Drive share links into direct download links automatically
+        function formatDirectDriveUrl(rawUrl) {
+            if (!rawUrl) return '';
+            const driveFileMatch = rawUrl.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (driveFileMatch && driveFileMatch[1]) {
+                return `https://drive.google.com/uc?export=download&id=${driveFileMatch[1]}`;
+            }
+            const driveOpenMatch = rawUrl.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+            if (driveOpenMatch && driveOpenMatch[1]) {
+                return `https://drive.google.com/uc?export=download&id=${driveOpenMatch[1]}`;
+            }
+            return rawUrl;
+        }
+
+        // Build exact portal URL preserving GitHub Pages subfolder (/Freeeqrportal/)
+        function buildPortalDocumentUrl(payload) {
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            let baseUrl = window.location.origin + window.location.pathname;
+            if (!baseUrl.startsWith('http')) {
+                baseUrl = 'https://edishagovindefault.github.io/Freeeqrportal/';
+            }
+            return `${baseUrl}?doc=${encodeURIComponent(encoded)}`;
+        }
+
+        // Calculate 4-Month Expiry Timestamp
+        function getValidityInfo() {
+            const is4Month = document.getElementById('toggle-4month-validity')?.checked ?? true;
+            const badge = document.getElementById('validity-badge');
+            const dateText = document.getElementById('validity-date-text');
+
+            if (!is4Month) {
+                if (badge) {
+                    badge.textContent = 'Lifetime';
+                    badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-600 text-white';
+                }
+                if (dateText) dateText.textContent = 'No expiry limit set.';
+                return null;
+            }
+
+            const expiryDate = new Date();
+            expiryDate.setMonth(expiryDate.getMonth() + 4);
+            const formatted = expiryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            if (badge) {
+                badge.textContent = '4 Months';
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-600 text-white';
+            }
+            if (dateText) dateText.textContent = `Valid until: ${formatted} (120 Days)`;
+            return expiryDate.getTime();
+        }
+
+        // Build QR Payload based on selected mode
+        function buildQRData() {
+            const expTimestamp = getValidityInfo();
+
+            if (currentMode === 'pdf') {
+                const title = (document.getElementById('input-pdf-title')?.value || embeddedPdfName || 'Shared_Document').trim();
+                const rawUrl = (document.getElementById('input-pdf-url')?.value || '').trim();
+                const directUrl = formatDirectDriveUrl(rawUrl);
+
+                const payload = {
+                    t: title,
+                    fn: embeddedPdfName || (title.endsWith('.pdf') ? title : `${title}.pdf`),
+                    exp: expTimestamp
+                };
+
+                if (directUrl) {
+                    payload.fileUrl = directUrl;
+                } else if (cloudUploadedPdfUrl) {
+                    payload.fileUrl = cloudUploadedPdfUrl;
+                } else if (embeddedPdfBase64 && embeddedPdfBase64.length <= 3000) {
+                    payload.pdfBase64 = embeddedPdfBase64;
+                } else if (storedPdfId) {
+                    payload.dbId = storedPdfId;
+                } else {
+                    payload.fileUrl = 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+                }
+
+                return buildPortalDocumentUrl(payload);
+            }
+
+            if (currentMode === 'url') {
+                return (document.getElementById('input-url')?.value || 'https://edishagovindefault.github.io/Freeeqrportal/').trim();
+            }
+
+            if (currentMode === 'upi') {
+                const pa = encodeURIComponent((document.getElementById('input-upi-id')?.value || 'merchant@upi').trim());
+                const pn = encodeURIComponent((document.getElementById('input-upi-name')?.value || 'Merchant').trim());
+                const am = (document.getElementById('input-upi-amount')?.value || '').trim();
+                const tn = encodeURIComponent((document.getElementById('input-upi-note')?.value || '').trim());
+                let upi = `upi://pay?pa=${pa}&pn=${pn}&cu=INR`;
+                if (am) upi += `&am=${encodeURIComponent(am)}`;
+                if (tn) upi += `&tn=${tn}`;
+                return upi;
+            }
+
+            if (currentMode === 'whatsapp') {
+                const phone = (document.getElementById('input-wa-phone')?.value || '919876543210').replace(/\D/g, '');
+                const msg = encodeURIComponent((document.getElementById('input-wa-msg')?.value || '').trim());
+                return `https://wa.me/${phone}${msg ? '?text=' + msg : ''}`;
+            }
+
+            if (currentMode === 'wifi') {
+                const ssid = (document.getElementById('input-wifi-ssid')?.value || 'MyWiFi').trim();
+                const pass = (document.getElementById('input-wifi-pass')?.value || '').trim();
+                const enc = document.getElementById('input-wifi-enc')?.value || 'WPA';
+                return `WIFI:T:${enc};S:${ssid};P:${pass};;`;
+            }
+
+            if (currentMode === 'vcard') {
+                const name = (document.getElementById('input-vc-name')?.value || 'User').trim();
+                const phone = (document.getElementById('input-vc-phone')?.value || '').trim();
+                const email = (document.getElementById('input-vc-email')?.value || '').trim();
+                const org = (document.getElementById('input-vc-org')?.value || '').trim();
+                return `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nORG:${org}\nTEL:${phone}\nEMAIL:${email}\nEND:VCARD`;
+            }
+
+            if (currentMode === 'text') {
+                return (document.getElementById('input-text')?.value || 'Hello from FreeQR Studio!').trim();
+            }
+
+            return 'https://edishagovindefault.github.io/Freeeqrportal/';
+        }
+
+        // Update Live QR Code
+        function updateQR() {
+            const dotsColor = document.getElementById('color-dots')?.value || '#000000';
+            const cornersColor = document.getElementById('color-corners')?.value || '#000000';
+            const bgColor = document.getElementById('color-bg')?.value || '#ffffff';
+            const dotsType = document.getElementById('style-dots')?.value || 'square';
+            const cornersType = document.getElementById('style-corners')?.value || 'square';
+
+            const dotsHex = document.getElementById('color-dots-hex');
+            const cornersHex = document.getElementById('color-corners-hex');
+            const bgHex = document.getElementById('color-bg-hex');
+            if (dotsHex) dotsHex.textContent = dotsColor.toUpperCase();
+            if (cornersHex) cornersHex.textContent = cornersColor.toUpperCase();
+            if (bgHex) bgHex.textContent = bgColor.toUpperCase();
+
+            latestEncodedData = buildQRData();
+            const previewText = document.getElementById('encoded-preview-text');
+            if (previewText) previewText.textContent = latestEncodedData;
+
+            qrCode.update({
+                data: latestEncodedData,
+                image: uploadedLogoUrl || '',
+                dotsOptions: { color: dotsColor, type: dotsType },
+                cornersSquareOptions: { color: cornersColor, type: cornersType },
+                cornersDotOptions: { color: cornersColor, type: cornersType === 'dot' ? 'dot' : 'square' },
+                backgroundOptions: { color: bgColor },
+                qrOptions: { errorCorrectionLevel: uploadedLogoUrl ? 'H' : 'M' }
+            });
+        }
+
+        // Handle Center Logo Upload
+        function handleLogoUpload(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedLogoUrl = e.target.result;
+                document.getElementById('btn-clear-logo')?.classList.remove('hidden');
+                updateQR();
+                showToast('Custom logo added to QR!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearLogo() {
+            uploadedLogoUrl = '';
+            const logoInput = document.getElementById('logo-upload');
+            if (logoInput) logoInput.value = '';
+            document.getElementById('btn-clear-logo')?.classList.add('hidden');
+            updateQR();
+        }
+
+        // Copy Encoded Link
+        function copyEncodedLink() {
+            if (!latestEncodedData) return;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = latestEncodedData;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Encoded link copied to clipboard!');
+        }
+
+        // Download QR Code (PNG / SVG)
+        function downloadQR(ext) {
+            qrCode.download({
+                name: `FreeQR_${currentMode}_${Date.now()}`,
+                extension: ext
+            });
+            showToast(`Downloading ${ext.toUpperCase()} file...`);
+        }
+
+        // Handle Incoming ?doc=... Scan
+        async function checkIncomingDocumentScan() {
+            const params = new URLSearchParams(window.location.search);
+            const docParam = params.get('doc');
+            if (!docParam) return;
+
+            try {
+                const decodedJson = decodeURIComponent(escape(atob(decodeURIComponent(docParam))));
+                const payload = JSON.parse(decodedJson);
+
+                const viewer = document.getElementById('doc-viewer-screen');
+                const titleEl = document.getElementById('viewer-doc-title');
+                const metaEl = document.getElementById('viewer-doc-meta');
+                const badgeEl = document.getElementById('viewer-status-badge');
+                const dlBtn = document.getElementById('viewer-download-btn');
+
+                if (viewer) viewer.classList.remove('hidden');
+                if (titleEl) titleEl.textContent = payload.t || 'Shared PDF Document';
+
+                // Check 4-Month Expiry
+                if (payload.exp && Date.now() > payload.exp) {
+                    if (badgeEl) {
+                        badgeEl.textContent = 'EXPIRED • 4-MONTH VALIDITY ENDED';
+                        badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 mb-3';
+                    }
+                    if (metaEl) metaEl.textContent = 'This QR code has expired after its 4-month validity period.';
+                    if (dlBtn) dlBtn.classList.add('hidden');
+                    return;
+                }
+
+                if (payload.exp && metaEl) {
+                    const expDate = new Date(payload.exp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                    metaEl.textContent = `Active • Valid until ${expDate}`;
+                }
+
+                let downloadHref = '';
+                const fileName = payload.fn || 'Shared_Document.pdf';
+
+                if (payload.pdfBase64) {
+                    downloadHref = `data:application/pdf;base64,${payload.pdfBase64}`;
+                } else if (payload.dbId) {
+                    const record = await getPdfFromDB(payload.dbId);
+                    if (record && record.base64Data) {
+                        downloadHref = `data:application/pdf;base64,${record.base64Data}`;
+                    }
+                } else if (payload.fileUrl) {
+                    downloadHref = payload.fileUrl;
+                }
+
+                if (downloadHref && dlBtn) {
+                    dlBtn.href = downloadHref;
+                    dlBtn.setAttribute('download', fileName);
+
+                    // Trigger automatic download
+                    setTimeout(() => {
+                        const autoLink = document.createElement('a');
+                        autoLink.href = downloadHref;
+                        autoLink.download = fileName;
+                        if (downloadHref.startsWith('http')) {
+                            autoLink.target = '_blank';
+                            autoLink.rel = 'noopener noreferrer';
+                        }
+                        document.body.appendChild(autoLink);
+                        autoLink.click();
+                        document.body.removeChild(autoLink);
+                    }, 500);
+                }
+            } catch (err) {
+                console.error('Invalid document QR payload:', err);
+            }
+        }
+
+        function closeViewerMode() {
+            document.getElementById('doc-viewer-screen')?.classList.add('hidden');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        // Initialize on Window Load
+        window.onload = function() {
+            const wrapper = document.getElementById('qr-canvas-wrapper');
+            if (wrapper) {
+                qrCode.append(wrapper);
+            }
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+            updateQR();
+            checkIncomingDocumentScan();
+        };
+    </script>
+</body>
+</html>
