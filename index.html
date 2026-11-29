@@ -26,14 +26,14 @@
     <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- PDF.js, jsQR & pdf-lib for Auto QR Detection & Replacement -->
+    <!-- PDF.js, jsQR & pdf-lib -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200">
 
-    <!-- Incoming QR Document Auto-Download Screen (Shown when someone scans ?doc=... link) -->
+    <!-- Incoming QR Document Auto-Download Screen -->
     <div id="doc-viewer-screen" class="hidden fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-7 text-center shadow-2xl">
             <div class="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
@@ -88,23 +88,27 @@
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
-            <!-- Left Column: QR Content & Customization (7 cols) -->
+            <!-- Left Column: QR Content & Tools (7 cols) -->
             <div class="lg:col-span-7 space-y-6">
 
-                <!-- Step 1: Select QR Type -->
+                <!-- Step 1: Select QR / Tool Type -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
                         <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
                             <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">1</span>
-                            Choose QR Content Type
+                            Choose Tool / QR Content Type
                         </h2>
                     </div>
 
                     <!-- Mode Tabs -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6" id="mode-tabs">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-6" id="mode-tabs">
                         <button type="button" onclick="setMode('pdf')" data-mode="pdf"
                             class="mode-btn active flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition bg-indigo-600 text-white border-indigo-600 shadow-sm">
                             <i data-lucide="file-text" class="w-4 h-4"></i> PDF Document
+                        </button>
+                        <button type="button" onclick="setMode('editor')" data-mode="editor"
+                            class="mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="file-pen-line" class="w-4 h-4"></i> PDF Editor
                         </button>
                         <button type="button" onclick="setMode('replace')" data-mode="replace"
                             class="mode-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
@@ -141,7 +145,7 @@
                         <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
                             <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></i>
                             <div class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                                <span class="font-semibold text-slate-900 dark:text-white">Document QR Issuance:</span> Upload a PDF document (up to 10 MB) or specify a direct repository URL to generate a permanent, cross-device downloadable QR code.
+                                <span class="font-semibold text-slate-900 dark:text-white">Document QR Issuance:</span> Upload a PDF document (up to 10 MB) or specify a direct URL to generate a permanent, cross-device downloadable QR code.
                             </div>
                         </div>
                         <div>
@@ -154,10 +158,10 @@
                             </label>
                         </div>
                         <div id="pdf-size-warning" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 text-xs text-amber-800 dark:text-amber-300">
-                            File exceeds the 10 MB upload limit. Please select a smaller PDF or provide an external Direct Document URL below.
+                            File exceeds the 10 MB upload limit.
                         </div>
                         <div id="pdf-error-notice" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-700/40 text-xs text-rose-800 dark:text-rose-300">
-                            Upload error. Please check your internet connection or Cloudinary PDF delivery settings.
+                            Upload error. Please check your internet connection.
                         </div>
                         <div id="pdf-storage-notice" class="hidden p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/40 text-xs text-emerald-800 dark:text-emerald-300">
                             Document synced to Cloudinary permanently! Any phone scanning this QR code can view and download it.
@@ -176,17 +180,153 @@
                         </div>
                     </div>
 
-                    <!-- Form: Replace PDF QR (Auto-Detect & Replace QR inside PDF) -->
+                    <!-- Form: Smart PDF Editor -->
+                    <div id="form-editor" class="mode-form hidden space-y-4">
+                        <div class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/60 flex items-start gap-2.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></i>
+                            <div class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                                <span class="font-semibold text-slate-900 dark:text-white">Smart Document Editor:</span> PDF upload karein aur Title (Mr./Mrs./Miss), Self Name, Relation (S/o, D/o, W/o), Address aur Photo badlein. System text ko professional format me set karke PDF par lagayega.
+                            </div>
+                        </div>
+
+                        <!-- Step A: Upload PDF -->
+                        <div>
+                            <label class="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-indigo-300 dark:border-indigo-700 rounded-xl bg-indigo-50/40 dark:bg-indigo-900/10 hover:bg-indigo-50 cursor-pointer transition text-center">
+                                <i data-lucide="upload-cloud" class="w-6 h-6 text-indigo-600 dark:text-indigo-400 mb-1"></i>
+                                <span id="ed-pdf-label" class="text-xs font-bold text-slate-800 dark:text-slate-200">PDF File Upload Karein (Select PDF)</span>
+                                <input type="file" id="ed-pdf-input" accept="application/pdf" class="hidden" onchange="handleEditorPdfUpload(this)">
+                            </label>
+                        </div>
+
+                        <!-- Step B: Structured Fields -->
+                        <div id="ed-controls-panel" class="hidden space-y-3.5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                            
+                            <!-- 1. Title + Self Name -->
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">1. Title & Self Name</label>
+                                <div class="flex gap-1.5">
+                                    <select id="ed-title-prefix" onchange="autoSyncRelationFromTitle()"
+                                        class="px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 shrink-0">
+                                        <option value="Mr.">Mr.</option>
+                                        <option value="Mrs.">Mrs.</option>
+                                        <option value="Miss">Miss</option>
+                                        <option value="Smt.">Smt.</option>
+                                        <option value="Shri">Shri</option>
+                                        <option value="">None</option>
+                                    </select>
+                                    <input type="text" id="ed-self-name" placeholder="Apna naam likhein..."
+                                        class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                    <button type="button" onclick="applySmartSelfName()"
+                                        class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">Lagayein</button>
+                                </div>
+                            </div>
+
+                            <!-- 2. Father / Husband Relation Dropdown + Name -->
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">2. Father / Husband Name (Auto S/o, D/o, W/o)</label>
+                                <div class="flex gap-1.5">
+                                    <select id="ed-relation-type" onchange="updateRelationBadgePreview()"
+                                        class="px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-indigo-700 dark:text-indigo-400 shrink-0">
+                                        <option value="S/o Sh.">Father Name (S/o)</option>
+                                        <option value="D/o Sh.">Father Name (D/o)</option>
+                                        <option value="W/o Sh.">Husband Name (W/o)</option>
+                                    </select>
+                                    <input type="text" id="ed-guardian-name" placeholder="Father ya Husband ka naam..."
+                                        class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                    <button type="button" onclick="applySmartGuardianName()"
+                                        class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">Lagayein</button>
+                                </div>
+                                <p id="ed-relation-preview" class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 pl-1">
+                                    Prefix selected: <span class="font-bold text-indigo-600 dark:text-indigo-400">S/o Sh.</span>
+                                </p>
+                            </div>
+
+                            <!-- 3. Smart Address Formatter & Replacer -->
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">3. Address (Smart Professional Formatting)</label>
+                                <div class="flex gap-1.5 items-start">
+                                    <textarea id="ed-address" rows="2" placeholder="H.No., Street, Village/Colony, Tehsil, District, Pin..."
+                                        class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed"></textarea>
+                                    <button type="button" onclick="applySmartAddress()"
+                                        class="px-3 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">Lagayein</button>
+                                </div>
+                                <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 pl-1">
+                                    Auto-cleans spacing, commas, Title Case & multi-line wrapping to match PDF layout.
+                                </p>
+                            </div>
+
+                            <!-- 4. Photo Replace -->
+                            <div class="pt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-700">
+                                <div>
+                                    <span class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">4. Photo Replace</span>
+                                    <span class="text-[10px] text-slate-400">Purani photo ke upar exact size me set karein</span>
+                                </div>
+                                <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+                                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                                    <span id="ed-photo-label">Photo Upload Karein</span>
+                                    <input type="file" id="ed-photo-input" accept="image/*" class="hidden" onchange="handleEditorPhotoUpload(this)">
+                                </label>
+                            </div>
+
+                            <!-- Text Size, Font Weight & Whiteout Settings -->
+                            <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-700 text-xs">
+                                <div class="flex items-center gap-2">
+                                    <label class="font-semibold text-slate-600 dark:text-slate-300">Size:</label>
+                                    <input type="number" id="ed-font-size" value="11" min="6" max="36" onchange="updateSelectedEditorBoxStyle()"
+                                        class="w-14 px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs font-bold">
+                                    <select id="ed-font-weight" onchange="updateSelectedEditorBoxStyle()"
+                                        class="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs font-semibold">
+                                        <option value="600" selected>Semi-Bold</option>
+                                        <option value="700">Bold</option>
+                                        <option value="400">Normal</option>
+                                    </select>
+                                </div>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-300">
+                                    <input type="checkbox" id="ed-whiteout-toggle" checked onchange="updateSelectedEditorBoxStyle()" class="w-3.5 h-3.5 rounded text-indigo-600">
+                                    <span>Clean White Background</span>
+                                </label>
+                                <button type="button" onclick="removeSelectedEditorBox()" class="text-rose-600 hover:underline font-semibold">
+                                    Box Hatayein
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Interactive PDF Canvas Workspace -->
+                        <div id="ed-workspace" class="hidden space-y-3">
+                            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                                <span>Box ko drag karke exact jagah rakhein aur corner se size adjust karein:</span>
+                                <div id="ed-page-controls" class="hidden flex items-center gap-1.5">
+                                    <span>Page:</span>
+                                    <select id="ed-page-select" onchange="renderEditorPage(parseInt(this.value))"
+                                        class="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-bold"></select>
+                                </div>
+                            </div>
+
+                            <div class="relative overflow-auto max-h-[480px] border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-200 dark:bg-slate-950 flex justify-center p-2">
+                                <div class="relative inline-block" id="ed-canvas-wrapper">
+                                    <canvas id="ed-pdf-canvas" class="block shadow-md bg-white"></canvas>
+                                    <div id="ed-overlays-layer" class="absolute inset-0"></div>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="downloadEditedPdf()"
+                                class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Download Final Edited PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Form: Replace PDF QR -->
                     <div id="form-replace" class="mode-form hidden space-y-4">
                         <div class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/60 flex items-start gap-2.5">
                             <i data-lucide="scan-line" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></i>
                             <div class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                                <span class="font-semibold text-slate-900 dark:text-white">Auto QR Replacer:</span> Purani PDF aur Naya QR Code upload karein. System purane QR ki exact jagah khud detect karke wahan naya QR code fit kar dega!
+                                <span class="font-semibold text-slate-900 dark:text-white">Auto QR Replacer:</span> Purani PDF aur naya QR Code upload karein. System purane QR ki exact jagah khud detect karke wahan naya QR code fit kar dega.
                             </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <!-- Upload Target PDF -->
                             <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-indigo-300 dark:border-indigo-700 rounded-xl bg-slate-50 dark:bg-slate-800/40 hover:bg-indigo-50/50 cursor-pointer transition text-center">
                                 <i data-lucide="file-up" class="w-6 h-6 text-indigo-600 dark:text-indigo-400 mb-1"></i>
                                 <span id="rep-pdf-label" class="text-xs font-bold text-slate-800 dark:text-slate-200">1. Upload Original PDF</span>
@@ -194,7 +334,6 @@
                                 <input type="file" id="rep-pdf-input" accept="application/pdf" class="hidden" onchange="handleReplacePdfUpload(this)">
                             </label>
 
-                            <!-- Upload New QR Image -->
                             <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-emerald-300 dark:border-emerald-700 rounded-xl bg-slate-50 dark:bg-slate-800/40 hover:bg-emerald-50/50 cursor-pointer transition text-center">
                                 <i data-lucide="qr-code" class="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-1"></i>
                                 <span id="rep-qr-label" class="text-xs font-bold text-slate-800 dark:text-slate-200">2. Upload New QR Image</span>
@@ -203,7 +342,6 @@
                             </label>
                         </div>
 
-                        <!-- Quick Use Live Studio QR Button -->
                         <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/70">
                             <span class="text-[11px] text-slate-600 dark:text-slate-300">Ya abhi Studio me bana hua Live QR use karein:</span>
                             <button type="button" onclick="useCurrentStudioQrForReplace()"
@@ -212,7 +350,6 @@
                             </button>
                         </div>
 
-                        <!-- Detection Status & Page Selector -->
                         <div id="rep-status-box" class="hidden p-3 rounded-xl text-xs font-medium flex items-center justify-between">
                             <span id="rep-status-text">Detecting QR position...</span>
                             <div id="rep-page-controls" class="hidden flex items-center gap-1.5">
@@ -222,7 +359,6 @@
                             </div>
                         </div>
 
-                        <!-- Interactive PDF Preview Canvas with Draggable/Resizable QR Box -->
                         <div id="rep-preview-container" class="hidden space-y-3">
                             <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                                 <span>Preview (Box ko drag ya corner se resize karke adjust kar sakte hain):</span>
@@ -231,19 +367,16 @@
                             <div class="relative overflow-auto max-h-[420px] border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-200 dark:bg-slate-950 flex justify-center p-2">
                                 <div class="relative inline-block" id="rep-canvas-wrapper">
                                     <canvas id="rep-pdf-canvas" class="block shadow-md bg-white"></canvas>
-                                    <!-- Overlay Box showing where New QR will be placed -->
                                     <div id="rep-qr-overlay"
                                          class="hidden absolute border-2 border-emerald-500 bg-white/95 shadow-lg cursor-move select-none flex items-center justify-center"
                                          style="left: 50px; top: 50px; width: 80px; height: 80px;">
                                         <img id="rep-qr-preview-img" src="" alt="New QR" class="w-full h-full object-contain pointer-events-none">
-                                        <!-- Resize Handle -->
                                         <div id="rep-resize-handle"
                                              class="absolute -bottom-1.5 -right-1.5 w-4 h-4 bg-emerald-600 border-2 border-white rounded-full cursor-nwse-resize shadow"></div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Fine-tune Padding / Whiteout Background Option -->
                             <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 px-1">
                                 <label class="inline-flex items-center gap-2 cursor-pointer">
                                     <input type="checkbox" id="rep-whiteout-bg" checked class="w-4 h-4 rounded text-indigo-600">
@@ -251,7 +384,6 @@
                                 </label>
                             </div>
 
-                            <!-- Download Replaced PDF Button -->
                             <button type="button" onclick="generateAndDownloadReplacedPdf()"
                                 class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition">
                                 <i data-lucide="file-check" class="w-4 h-4"></i>
@@ -530,12 +662,10 @@
     </div>
 
     <script>
-        // Setup PDF.js Worker
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
 
-        // Cloudinary Configuration
         const CLOUDINARY_CLOUD_NAME = 'uc4eivxz';
         const CLOUDINARY_UPLOAD_PRESET = 'freeqr_pdf';
 
@@ -545,9 +675,8 @@
         let cloudUploadedPdfUrl = '';
         let latestEncodedData = '';
 
-        const MAX_PDF_BYTES = 10 * 1024 * 1024; // 10 MB Cloudinary Free Tier Limit
+        const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
-        // Initialize QRCodeStyling instance
         const qrCode = new QRCodeStyling({
             width: 240,
             height: 240,
@@ -562,12 +691,10 @@
             qrOptions: { errorCorrectionLevel: 'M' }
         });
 
-        // Theme Toggle
         function toggleTheme() {
             document.documentElement.classList.toggle('dark');
         }
 
-        // Toast Helper
         function showToast(msg) {
             const toast = document.getElementById('toast-box');
             const toastMsg = document.getElementById('toast-msg');
@@ -579,7 +706,6 @@
             }, 3500);
         }
 
-        // Switch QR Content Mode
         function setMode(mode) {
             currentMode = mode;
             document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -596,12 +722,12 @@
             const activeForm = document.getElementById('form-' + mode);
             if (activeForm) activeForm.classList.remove('hidden');
 
-            if (mode !== 'replace') {
+            if (mode !== 'replace' && mode !== 'editor') {
                 updateQR();
             }
         }
 
-        // Handle PDF upload directly to Cloudinary
+        // Cloudinary PDF Upload
         async function handleDirectPdfSelect(input) {
             const file = input.files && input.files[0];
             if (!file) return;
@@ -652,7 +778,6 @@
                     throw new Error(json.error ? json.error.message : 'Cloudinary upload failed');
                 }
             } catch (err) {
-                console.error('Cloudinary Upload Error:', err);
                 if (label) label.textContent = 'Select PDF File (Retry)';
                 if (errorEl) {
                     errorEl.textContent = 'Upload failed: ' + err.message;
@@ -662,7 +787,6 @@
             }
         }
 
-        // Convert Google Drive share links into direct download links automatically
         function formatDirectDriveUrl(rawUrl) {
             if (!rawUrl) return '';
             const driveFileMatch = rawUrl.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
@@ -676,7 +800,6 @@
             return rawUrl;
         }
 
-        // Build exact portal URL preserving GitHub Pages subfolder (/Freeeqrportal/)
         function buildPortalDocumentUrl(payload) {
             const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
             let baseUrl = window.location.origin + window.location.pathname;
@@ -686,7 +809,6 @@
             return `${baseUrl}?doc=${encodeURIComponent(encoded)}`;
         }
 
-        // Calculate 4-Month Expiry Timestamp
         function getValidityInfo() {
             const is4Month = document.getElementById('toggle-4month-validity')?.checked ?? true;
             const badge = document.getElementById('validity-badge');
@@ -713,7 +835,6 @@
             return expiryDate.getTime();
         }
 
-        // Build QR Payload based on selected mode
         function buildQRData() {
             const expTimestamp = getValidityInfo();
 
@@ -779,7 +900,6 @@
             return 'https://edishagovindefault.github.io/Freeeqrportal/';
         }
 
-        // Update Live QR Code
         function updateQR() {
             const dotsColor = document.getElementById('color-dots')?.value || '#000000';
             const cornersColor = document.getElementById('color-corners')?.value || '#000000';
@@ -809,7 +929,6 @@
             });
         }
 
-        // Handle Center Logo Upload
         function handleLogoUpload(input) {
             const file = input.files && input.files[0];
             if (!file) return;
@@ -831,7 +950,6 @@
             updateQR();
         }
 
-        // Copy Encoded Link
         function copyEncodedLink() {
             if (!latestEncodedData) return;
             const tempInput = document.createElement('textarea');
@@ -843,7 +961,6 @@
             showToast('Encoded link copied to clipboard!');
         }
 
-        // Download QR Code (PNG / SVG)
         function downloadQR(ext) {
             qrCode.download({
                 name: `FreeQR_${currentMode}_${Date.now()}`,
@@ -852,15 +969,484 @@
             showToast(`Downloading ${ext.toUpperCase()} file...`);
         }
 
+        // ========================================================
+        // SMART PDF EDITOR (Title + Self Name, Relation + Guardian, Smart Address, Photo)
+        // ========================================================
+        let edPdfBytes = null;
+        let edPdfDoc = null;
+        let edPdfFileName = 'Edited_Document.pdf';
+        let edCurrentPage = 1;
+        let edBoxes = [];
+        let edSelectedBoxId = null;
+
+        // Smart Title-Case & Spacing Normalizer for Professional Document Look
+        function formatSmartPersonName(raw) {
+            if (!raw) return '';
+            return raw
+                .trim()
+                .replace(/\s+/g, ' ')
+                .split(' ')
+                .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+                .join(' ');
+        }
+
+        function formatSmartAddress(raw) {
+            if (!raw) return '';
+            // Clean extra spaces, fix comma spacing, capitalize words professionally while preserving pin/house numbers
+            let cleaned = raw
+                .trim()
+                .replace(/\s+/g, ' ')
+                .replace(/\s*,\s*/g, ', ')
+                .replace(/\s*-\s*/g, '-')
+                .replace(/,+/g, ',');
+
+            return cleaned
+                .split(' ')
+                .map(token => {
+                    // Keep abbreviations like H.No., VPO, MC, Pin uppercase/as-is if short all-caps
+                    if (/^(VPO|MC|ZTO|PO|DISTT|DIST)$/i.test(token.replace(/,/g, ''))) {
+                        return token.toUpperCase();
+                    }
+                    if (/^[a-zA-Z]/.test(token)) {
+                        return token.charAt(0).toUpperCase() + token.slice(1);
+                    }
+                    return token;
+                })
+                .join(' ');
+        }
+
+        // Auto-suggest D/o or W/o when Miss/Mrs. is picked
+        function autoSyncRelationFromTitle() {
+            const title = document.getElementById('ed-title-prefix')?.value || '';
+            const relSelect = document.getElementById('ed-relation-type');
+            if (!relSelect) return;
+
+            if (title === 'Miss') {
+                relSelect.value = 'D/o Sh.';
+            } else if (title === 'Mrs.' || title === 'Smt.') {
+                relSelect.value = 'W/o Sh.';
+            } else if (title === 'Mr.' || title === 'Shri') {
+                relSelect.value = 'S/o Sh.';
+            }
+            updateRelationBadgePreview();
+        }
+
+        function updateRelationBadgePreview() {
+            const rel = document.getElementById('ed-relation-type')?.value || 'S/o Sh.';
+            const prev = document.getElementById('ed-relation-preview');
+            if (prev) {
+                prev.innerHTML = `Prefix selected: <span class="font-bold text-indigo-600 dark:text-indigo-400">${rel}</span>`;
+            }
+        }
+
+        async function handleEditorPdfUpload(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            edPdfFileName = file.name.replace(/\.pdf$/i, '') + '_Edited.pdf';
+            document.getElementById('ed-pdf-label').textContent = file.name;
+
+            const arrayBuffer = await file.arrayBuffer();
+            edPdfBytes = arrayBuffer.slice(0);
+            edPdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            edBoxes = [];
+            edSelectedBoxId = null;
+
+            const numPages = edPdfDoc.numPages;
+            const pageSelect = document.getElementById('ed-page-select');
+            const pageControls = document.getElementById('ed-page-controls');
+            pageSelect.innerHTML = '';
+            for (let i = 1; i <= numPages; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = `${i} / ${numPages}`;
+                pageSelect.appendChild(opt);
+            }
+            if (numPages > 1) pageControls.classList.remove('hidden');
+            else pageControls.classList.add('hidden');
+
+            document.getElementById('ed-controls-panel').classList.remove('hidden');
+            document.getElementById('ed-workspace').classList.remove('hidden');
+
+            await renderEditorPage(1);
+            showToast('PDF load ho gayi! Ab details bharkar Lagayein dabayein.');
+        }
+
+        async function renderEditorPage(pageNum) {
+            if (!edPdfDoc) return;
+            edCurrentPage = pageNum;
+
+            const page = await edPdfDoc.getPage(pageNum);
+            const canvas = document.getElementById('ed-pdf-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const unscaledViewport = page.getViewport({ scale: 1 });
+            const targetWidth = Math.min(540, window.innerWidth - 65);
+            const scale = targetWidth / unscaledViewport.width;
+            const viewport = page.getViewport({ scale });
+
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            renderEditorOverlays();
+        }
+
+        function upsertEditorTextBox(key, formattedText, defaultWidth, defaultHeight) {
+            if (!edPdfDoc) {
+                showToast('Pehle PDF file upload karein!');
+                return;
+            }
+
+            const fontSize = parseInt(document.getElementById('ed-font-size')?.value || '11', 10);
+            const fontWeight = document.getElementById('ed-font-weight')?.value || '600';
+            const whiteout = document.getElementById('ed-whiteout-toggle')?.checked ?? true;
+
+            let existing = edBoxes.find(b => b.key === key && b.page === edCurrentPage);
+            if (existing) {
+                existing.text = formattedText;
+                existing.fontSize = fontSize;
+                existing.fontWeight = fontWeight;
+                existing.whiteout = whiteout;
+                edSelectedBoxId = existing.id;
+            } else {
+                const offsetIdx = edBoxes.filter(b => b.page === edCurrentPage).length;
+                const newBox = {
+                    id: 'ed_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    type: 'text',
+                    key: key,
+                    page: edCurrentPage,
+                    x: 65,
+                    y: 120 + (offsetIdx * 34),
+                    w: defaultWidth,
+                    h: defaultHeight,
+                    text: formattedText,
+                    fontSize: fontSize,
+                    fontWeight: fontWeight,
+                    whiteout: whiteout
+                };
+                edBoxes.push(newBox);
+                edSelectedBoxId = newBox.id;
+            }
+
+            renderEditorOverlays();
+        }
+
+        function applySmartSelfName() {
+            const prefix = document.getElementById('ed-title-prefix')?.value || '';
+            const rawName = document.getElementById('ed-self-name')?.value || '';
+            const cleanName = formatSmartPersonName(rawName);
+            if (!cleanName) {
+                showToast('Pehle Self Name type karein!');
+                return;
+            }
+            const fullText = prefix ? `${prefix} ${cleanName}` : cleanName;
+            upsertEditorTextBox('selfName', fullText, 165, 22);
+            showToast(`"${fullText}" PDF par lag gaya!`);
+        }
+
+        function applySmartGuardianName() {
+            const relation = document.getElementById('ed-relation-type')?.value || 'S/o Sh.';
+            const rawGuardian = document.getElementById('ed-guardian-name')?.value || '';
+            const cleanGuardian = formatSmartPersonName(rawGuardian);
+            if (!cleanGuardian) {
+                showToast('Pehle Father ya Husband ka naam type karein!');
+                return;
+            }
+            const fullText = `${relation} ${cleanGuardian}`;
+            upsertEditorTextBox('guardianName', fullText, 190, 22);
+            showToast(`"${fullText}" PDF par lag gaya!`);
+        }
+
+        function applySmartAddress() {
+            const rawAddr = document.getElementById('ed-address')?.value || '';
+            const cleanAddr = formatSmartAddress(rawAddr);
+            if (!cleanAddr) {
+                showToast('Pehle Address type karein!');
+                return;
+            }
+            upsertEditorTextBox('address', cleanAddr, 310, 42);
+            showToast('Smart formatted address PDF par lag gaya!');
+        }
+
+        function handleEditorPhotoUpload(input) {
+            if (!edPdfDoc) {
+                showToast('Pehle PDF file upload karein!');
+                return;
+            }
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            document.getElementById('ed-photo-label').textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imgDataUrl = e.target.result;
+                const whiteout = document.getElementById('ed-whiteout-toggle')?.checked ?? true;
+
+                let existing = edBoxes.find(b => b.key === 'photo' && b.page === edCurrentPage);
+                if (existing) {
+                    existing.imgDataUrl = imgDataUrl;
+                    existing.whiteout = whiteout;
+                    edSelectedBoxId = existing.id;
+                } else {
+                    const canvas = document.getElementById('ed-pdf-canvas');
+                    const newBox = {
+                        id: 'ed_' + Date.now() + '_photo',
+                        type: 'photo',
+                        key: 'photo',
+                        page: edCurrentPage,
+                        x: Math.max(20, canvas.width - 115),
+                        y: 95,
+                        w: 82,
+                        h: 100,
+                        imgDataUrl: imgDataUrl,
+                        whiteout: whiteout
+                    };
+                    edBoxes.push(newBox);
+                    edSelectedBoxId = newBox.id;
+                }
+                renderEditorOverlays();
+                showToast('Photo lag gayi! Purani photo ke upar drag karke set karein.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateSelectedEditorBoxStyle() {
+            if (!edSelectedBoxId) return;
+            const box = edBoxes.find(b => b.id === edSelectedBoxId);
+            if (!box) return;
+            box.fontSize = parseInt(document.getElementById('ed-font-size')?.value || '11', 10);
+            box.fontWeight = document.getElementById('ed-font-weight')?.value || '600';
+            box.whiteout = document.getElementById('ed-whiteout-toggle')?.checked ?? true;
+            renderEditorOverlays();
+        }
+
+        function removeSelectedEditorBox() {
+            if (!edSelectedBoxId) return;
+            edBoxes = edBoxes.filter(b => b.id !== edSelectedBoxId);
+            edSelectedBoxId = edBoxes.length ? edBoxes[edBoxes.length - 1].id : null;
+            renderEditorOverlays();
+            showToast('Selected box hata diya gaya.');
+        }
+
+        function renderEditorOverlays() {
+            const layer = document.getElementById('ed-overlays-layer');
+            if (!layer) return;
+            layer.innerHTML = '';
+
+            const pageBoxes = edBoxes.filter(b => b.page === edCurrentPage);
+            pageBoxes.forEach(box => {
+                const isSelected = box.id === edSelectedBoxId;
+                const el = document.createElement('div');
+                el.style.position = 'absolute';
+                el.style.left = box.x + 'px';
+                el.style.top = box.y + 'px';
+                el.style.width = box.w + 'px';
+                el.style.height = box.h + 'px';
+                el.style.backgroundColor = box.whiteout ? '#ffffff' : 'transparent';
+                el.className = `cursor-move select-none flex items-center ${isSelected ? 'border-2 border-indigo-600 ring-2 ring-indigo-400/40 z-20' : 'border border-dashed border-emerald-600 z-10'}`;
+
+                if (box.type === 'text') {
+                    el.style.padding = '1px 3px';
+                    el.style.color = '#000000';
+                    el.style.fontFamily = 'Arial, Helvetica, sans-serif';
+                    el.style.fontWeight = box.fontWeight || '600';
+                    el.style.fontSize = box.fontSize + 'px';
+                    el.style.lineHeight = '1.2';
+                    el.style.overflow = 'hidden';
+                    el.textContent = box.text;
+                } else if (box.type === 'photo') {
+                    const img = document.createElement('img');
+                    img.src = box.imgDataUrl;
+                    img.className = 'w-full h-full object-cover pointer-events-none';
+                    el.appendChild(img);
+                }
+
+                const handle = document.createElement('div');
+                handle.className = 'absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-indigo-600 border-2 border-white rounded-full cursor-nwse-resize shadow';
+                el.appendChild(handle);
+
+                const getPos = (e) => e.touches && e.touches[0] ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
+
+                const onDown = (e) => {
+                    edSelectedBoxId = box.id;
+                    document.getElementById('ed-font-size').value = box.fontSize || 11;
+                    document.getElementById('ed-font-weight').value = box.fontWeight || '600';
+                    document.getElementById('ed-whiteout-toggle').checked = box.whiteout;
+
+                    const isResize = (e.target === handle);
+                    const start = getPos(e);
+                    const origX = box.x, origY = box.y, origW = box.w, origH = box.h;
+                    const canvas = document.getElementById('ed-pdf-canvas');
+
+                    const onMove = (ev) => {
+                        const curr = getPos(ev);
+                        const dx = curr.x - start.x;
+                        const dy = curr.y - start.y;
+                        if (isResize) {
+                            box.w = Math.max(20, Math.min(canvas.width - origX, origW + dx));
+                            box.h = Math.max(14, Math.min(canvas.height - origY, origH + dy));
+                        } else {
+                            box.x = Math.max(0, Math.min(canvas.width - box.w, origX + dx));
+                            box.y = Math.max(0, Math.min(canvas.height - box.h, origY + dy));
+                        }
+                        el.style.left = box.x + 'px';
+                        el.style.top = box.y + 'px';
+                        el.style.width = box.w + 'px';
+                        el.style.height = box.h + 'px';
+                    };
+
+                    const onUp = () => {
+                        window.removeEventListener('mousemove', onMove);
+                        window.removeEventListener('touchmove', onMove);
+                        window.removeEventListener('mouseup', onUp);
+                        window.removeEventListener('touchend', onUp);
+                        renderEditorOverlays();
+                    };
+
+                    window.addEventListener('mousemove', onMove);
+                    window.addEventListener('touchmove', onMove, { passive: false });
+                    window.addEventListener('mouseup', onUp);
+                    window.addEventListener('touchend', onUp);
+                    e.stopPropagation();
+                    e.preventDefault();
+                };
+
+                el.addEventListener('mousedown', onDown);
+                el.addEventListener('touchstart', onDown, { passive: false });
+                layer.appendChild(el);
+            });
+        }
+
+        async function downloadEditedPdf() {
+            if (!edPdfBytes) {
+                showToast('Pehle PDF file upload karein!');
+                return;
+            }
+            if (!edBoxes.length) {
+                showToast('Pehle Self Name, Father/Husband Name, Address ya Photo lagayein!');
+                return;
+            }
+
+            try {
+                const { PDFDocument, rgb } = PDFLib;
+                const pdfDoc = await PDFDocument.load(edPdfBytes);
+                const pages = pdfDoc.getPages();
+                const canvas = document.getElementById('ed-pdf-canvas');
+
+                for (const box of edBoxes) {
+                    const targetPage = pages[box.page - 1];
+                    if (!targetPage) continue;
+                    const { width: pdfW, height: pdfH } = targetPage.getSize();
+
+                    const scaleX = pdfW / canvas.width;
+                    const scaleY = pdfH / canvas.height;
+
+                    const pdfX = box.x * scaleX;
+                    const pdfWBox = box.w * scaleX;
+                    const pdfHBox = box.h * scaleY;
+                    const pdfY = pdfH - ((box.y + box.h) * scaleY);
+
+                    if (box.whiteout) {
+                        targetPage.drawRectangle({
+                            x: pdfX,
+                            y: pdfY,
+                            width: pdfWBox,
+                            height: pdfHBox,
+                            color: rgb(1, 1, 1)
+                        });
+                    }
+
+                    if (box.type === 'text') {
+                        const textImgData = renderTextToPngDataUrl(
+                            box.text,
+                            box.w * 4,
+                            box.h * 4,
+                            (box.fontSize || 11) * 4,
+                            box.fontWeight || '600'
+                        );
+                        const embeddedTextImg = await pdfDoc.embedPng(textImgData);
+                        targetPage.drawImage(embeddedTextImg, {
+                            x: pdfX,
+                            y: pdfY,
+                            width: pdfWBox,
+                            height: pdfHBox
+                        });
+                    } else if (box.type === 'photo' && box.imgDataUrl) {
+                        const pngData = await convertImageToPngDataUrl(box.imgDataUrl);
+                        const embeddedPhoto = await pdfDoc.embedPng(pngData);
+                        targetPage.drawImage(embeddedPhoto, {
+                            x: pdfX,
+                            y: pdfY,
+                            width: pdfWBox,
+                            height: pdfHBox
+                        });
+                    }
+                }
+
+                const finalBytes = await pdfDoc.save();
+                const blob = new Blob([finalBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = edPdfFileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                showToast('Final Edited PDF download ho gayi!');
+            } catch (err) {
+                console.error('PDF Edit Error:', err);
+                showToast('Error: ' + err.message);
+            }
+        }
+
+        function renderTextToPngDataUrl(text, width, height, fontSizePx, fontWeight) {
+            const c = document.createElement('canvas');
+            c.width = Math.max(10, Math.round(width));
+            c.height = Math.max(10, Math.round(height));
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+            ctx.fillStyle = '#000000';
+            ctx.font = `${fontWeight} ${fontSizePx}px Arial, Helvetica, sans-serif`;
+            ctx.textBaseline = 'middle';
+
+            const words = text.split(' ');
+            const lines = [];
+            let currentLine = words[0] || '';
+            for (let i = 1; i < words.length; i++) {
+                const testLine = currentLine + ' ' + words[i];
+                if (ctx.measureText(testLine).width < c.width - 16) {
+                    currentLine = testLine;
+                } else {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                }
+            }
+            lines.push(currentLine);
+
+            const lineHeight = fontSizePx * 1.22;
+            const totalHeight = lines.length * lineHeight;
+            let startY = (c.height - totalHeight) / 2 + lineHeight / 2;
+
+            lines.forEach(line => {
+                ctx.fillText(line, 8, startY);
+                startY += lineHeight;
+            });
+
+            return c.toDataURL('image/png');
+        }
+
         // ==========================================
-        // REPLACE PDF QR FEATURE (AUTO-DETECT + FIT)
+        // REPLACE PDF QR FEATURE
         // ==========================================
         let repPdfBytes = null;
         let repPdfDoc = null;
         let repPdfFileName = 'Updated_Document.pdf';
         let repNewQrDataUrl = '';
         let repCurrentPage = 1;
-        let repAutoDetectedRect = null; // { x, y, width, height } in canvas pixels
+        let repAutoDetectedRect = null;
 
         async function handleReplacePdfUpload(input) {
             const file = input.files && input.files[0];
@@ -905,7 +1491,6 @@
             const canvas = document.getElementById('rep-pdf-canvas');
             const ctx = canvas.getContext('2d');
 
-            // Render at high enough scale for accurate QR detection, fit within container
             const unscaledViewport = page.getViewport({ scale: 1 });
             const targetWidth = Math.min(520, window.innerWidth - 70);
             const scale = targetWidth / unscaledViewport.width;
@@ -915,8 +1500,6 @@
             canvas.height = viewport.height;
 
             await page.render({ canvasContext: ctx, viewport }).promise;
-
-            // Scan for existing QR Code on this page using jsQR
             detectQrOnCanvas(canvas, ctx);
         }
 
@@ -925,7 +1508,6 @@
             const statusText = document.getElementById('rep-status-text');
             const overlay = document.getElementById('rep-qr-overlay');
 
-            // Render a temporary higher-res pass (2x) for reliable QR corner detection
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const code = window.jsQR ? jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' }) : null;
 
@@ -941,7 +1523,6 @@
                 const minY = Math.min(...ys);
                 const maxY = Math.max(...ys);
 
-                // Add small 4px margin around detected QR so old edges don't peek out
                 const pad = 4;
                 const rect = {
                     x: Math.max(0, minX - pad),
@@ -957,7 +1538,6 @@
                 statusText.textContent = 'Purana QR Code auto-detect ho gaya! Naya QR exact isi jagah set ho gaya hai.';
                 showToast('Old QR detected automatically!');
             } else {
-                // Default fallback position (top-right corner) if QR is too tiny or not present
                 const defaultSize = Math.round(canvas.width * 0.16);
                 const rect = {
                     x: canvas.width - defaultSize - 25,
@@ -1018,7 +1598,6 @@
             }
         }
 
-        // Enable Drag & Resize on Overlay Box (Mouse + Touch)
         (function initOverlayDragResize() {
             const overlay = document.getElementById('rep-qr-overlay');
             const handle = document.getElementById('rep-resize-handle');
@@ -1026,7 +1605,7 @@
 
             let isDragging = false;
             let isResizing = false;
-            let startX = 0, startY = 0, startLeft = 0, startTop = 0, startW = 0, startH = 0;
+            let startX = 0, startY = 0, startLeft = 0, startTop = 0, startW = 0;
 
             const getClientPos = (e) => {
                 if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -1050,7 +1629,6 @@
                 startX = pos.x;
                 startY = pos.y;
                 startW = parseFloat(overlay.style.width) || 80;
-                startH = parseFloat(overlay.style.height) || 80;
                 e.stopPropagation();
                 e.preventDefault();
             };
@@ -1066,10 +1644,8 @@
                 if (isDragging) {
                     const maxX = canvas.width - overlay.offsetWidth;
                     const maxY = canvas.height - overlay.offsetHeight;
-                    const newX = Math.max(0, Math.min(maxX, startLeft + dx));
-                    const newY = Math.max(0, Math.min(maxY, startTop + dy));
-                    overlay.style.left = newX + 'px';
-                    overlay.style.top = newY + 'px';
+                    overlay.style.left = Math.max(0, Math.min(maxX, startLeft + dx)) + 'px';
+                    overlay.style.top = Math.max(0, Math.min(maxY, startTop + dy)) + 'px';
                 } else if (isResizing) {
                     const size = Math.max(24, Math.min(canvas.width - (parseFloat(overlay.style.left) || 0), startW + dx));
                     overlay.style.width = size + 'px';
@@ -1092,7 +1668,6 @@
             window.addEventListener('touchend', endAction);
         })();
 
-        // Embed New QR into PDF at exact coordinates & Download
         async function generateAndDownloadReplacedPdf() {
             if (!repPdfBytes) {
                 showToast('Pehle Original PDF upload karein!');
@@ -1118,7 +1693,6 @@
                 const boxW = parseFloat(overlay.style.width) || 80;
                 const boxH = parseFloat(overlay.style.height) || 80;
 
-                // Convert Canvas top-left coordinates to PDF bottom-left coordinates
                 const scaleX = pdfW / canvas.width;
                 const scaleY = pdfH / canvas.height;
 
@@ -1127,7 +1701,6 @@
                 const pdfHBox = boxH * scaleY;
                 const pdfY = pdfH - ((boxY + boxH) * scaleY);
 
-                // Draw white rectangle to cover old QR if checked
                 const useWhiteout = document.getElementById('rep-whiteout-bg')?.checked ?? true;
                 if (useWhiteout) {
                     targetPage.drawRectangle({
@@ -1139,15 +1712,8 @@
                     });
                 }
 
-                // Embed PNG or JPG QR image
-                let qrImage;
-                if (repNewQrDataUrl.startsWith('data:image/png')) {
-                    qrImage = await pdfDoc.embedPng(repNewQrDataUrl);
-                } else {
-                    // Convert any non-PNG image to PNG via offscreen canvas
-                    const pngDataUrl = await convertImageToPngDataUrl(repNewQrDataUrl);
-                    qrImage = await pdfDoc.embedPng(pngDataUrl);
-                }
+                const pngDataUrl = await convertImageToPngDataUrl(repNewQrDataUrl);
+                const qrImage = await pdfDoc.embedPng(pngDataUrl);
 
                 targetPage.drawImage(qrImage, {
                     x: pdfX,
@@ -1238,7 +1804,6 @@
             window.history.replaceState({}, document.title, window.location.pathname);
         }
 
-        // Initialize on Window Load
         window.onload = function() {
             const wrapper = document.getElementById('qr-canvas-wrapper');
             if (wrapper) {
